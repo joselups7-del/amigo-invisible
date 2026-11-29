@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- caja -->
+    <path android:fillColor="#E0483E" android:pathData="M34,52h40v26h-40z" />
+    <!-- tapa -->
+    <path android:fillColor="#F05A50" android:pathData="M31,42h46v11h-46z" />
+    <!-- cinta vertical -->
+    <path android:fillColor="#F2B134" android:pathData="M50,42h8v36h-8z" />
+    <!-- lazo -->
+    <path android:fillColor="#F2B134" android:pathData="M54,42C48,30 38,32 41,39C43,43 50,42 54,42z" />
+    <path android:fillColor="#F2B134" android:pathData="M54,42C60,30 70,32 67,39C65,43 58,42 54,42z" />
+</vector>

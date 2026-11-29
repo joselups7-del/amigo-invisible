@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Amigo Invisible</title>
+<style>
+  :root{--bg:#0f1f1a;--card:#17302a;--line:#2a4a41;--txt:#f3efe6;--mut:#a9b8b1;--acc:#e0483e;--acc2:#f2b134;--ok:#3fb27f}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.45}
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:26px;margin:8px 0 4px;text-align:center}
+  .sub{color:var(--mut);text-align:center;margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  h2{font-size:17px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  .n{background:var(--acc);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;font-size:13px}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0c1815;color:var(--txt);font-size:16px}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  button{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:600;background:var(--line);color:var(--txt)}
+  button.main{background:var(--acc);color:#fff;width:100%;padding:15px;font-size:17px}
+  button:disabled{opacity:.4}
+  .list{list-style:none;padding:0;margin:12px 0 0}
+  .list li{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+  .x{background:transparent;color:var(--mut);padding:4px 8px}
+  .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+  .err{color:#ff8a80;font-size:14px;margin-top:8px;min-height:1em}
+  .names{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .names button{padding:16px 8px}
+  .names button.seen{background:#0c1815;color:var(--mut);border:1px solid var(--line)}
+  .hide{display:none!important}
+  .ov{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}
+  .ov .card{width:100%;max-width:420px;text-align:center;padding:30px 20px}
+  .gift{font-size:84px;user-select:none;margin:10px 0}
+  .big{font-size:36px;font-weight:800;color:var(--acc2);margin:10px 0}
+  .link{background:transparent;color:var(--mut);text-decoration:underline;font-weight:400;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎄 Amigo Invisible</h1>
+  <p class="sub">Haz el sorteo y pasad el móvil: cada uno ve solo lo suyo.</p>
+
+  <!-- ===== CONFIGURAR ===== -->
+  <section id="vSetup">
+    <div class="card">
+      <h2><span class="n">1</span> El evento</h2>
+      <label>Nombre (opcional)</label>
+      <input id="evName" placeholder="Ej: Navidad familia 2026">
+      <div class="row">
+        <div><label>Presupuesto (€)</label><input id="evBudget" type="number" inputmode="numeric" min="0" placeholder="20"></div>
+        <div><label>Fecha de entrega</label><input id="evDate" type="date"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span> Participantes</h2>
+      <div class="row">
+        <input id="pName" placeholder="Nombre" style="flex:3" enterkeyhint="done">
+        <button id="pAdd">Añadir</button>
+      </div>
+      <ul class="list" id="pList"></ul>
+      <p class="hint" id="pCount"></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span> Exclusiones <span class="hint" style="margin:0">(opcional)</span></h2>
+      <p class="hint" style="margin-top:0">Parejas o personas que no deben tocarse entre sí.</p>
+      <div class="row">
+        <select id="exA"></select><select id="exB"></select>
+        <button id="exAdd" style="flex:0 0 auto">+</button>
+      </div>
+      <ul class="list" id="exList"></ul>
+    </div>
+
+    <button class="main" id="draw">🎲 Hacer el sorteo</button>
+    <div class="err" id="err"></div>
+  </section>
+
+  <!-- ===== RESULTADOS (pasar el móvil) ===== -->
+  <section id="vDone" class="hide">
+    <div class="card">
+      <h2>🎁 ¡Sorteo hecho!</h2>
+      <p class="hint" style="margin-top:0">Pasa el móvil. Cada persona toca <b>su</b> nombre para ver a quién le toca regalar.</p>
+      <div class="names" id="names"></div>
+      <p class="hint" id="seenCount"></p>
+    </div>
+    <button id="reset" style="width:100%">↺ Nuevo sorteo</button>
+  </section>
+</div>
+
+<!-- ===== PANTALLA DE REVELAR ===== -->
+<div class="ov hide" id="ov">
+  <div class="card">
+    <div id="step1">
+      <p>¿Eres <b id="oName"></b>?</p>
+      <p class="hint">Que nadie más mire la pantalla.</p>
+      <div class="gift">🎁</div>
+      <button class="main" id="oShow">Sí, ver mi amigo invisible</button>
+      <button class="link" id="oCancel">No soy yo</button>
+    </div>
+    <div id="step2" class="hide">
+      <p>Te ha tocado regalar a…</p>
+      <div class="big" id="oTo"></div>
+      <p class="hint" id="oInfo"></p>
+      <br>
+      <button class="main" id="oHide">Ocultar y pasar el móvil</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S = { name:'', budget:'', date:'', people:[], excl:[], pairs:null, seen:[] };
+try { const s = localStorage.getItem('ai_state'); if (s) S = Object.assign(S, JSON.parse(s)); } catch(e){}
+const save = () => { try { localStorage.setItem('ai_state', JSON.stringify(S)); } catch(e){} };
+
+['evName','evBudget','evDate'].forEach((id,i) => {
+  const k = ['name','budget','date'][i];
+  $(id).value = S[k] || '';
+  $(id).oninput = () => { S[k] = $(id).value; save(); };
+});
+
+function render() {
+  const done = !!S.pairs;
+  $('vSetup').classList.toggle('hide', done);
+  $('vDone').classList.toggle('hide', !done);
+
+  if (done) {
+    $('names').innerHTML = S.pairs.map((p,i) =>
+      `<button data-i="${i}" class="${S.seen.includes(p[0]) ? 'seen' : ''}">${S.seen.includes(p[0]) ? '✓ ' : ''}${esc(p[0])}</button>`).join('');
+    $('seenCount').textContent = `${S.seen.length} de ${S.pairs.length} ya lo han visto`;
+    return;
+  }
+  $('pList').innerHTML = S.people.map((p,i) =>
+    `<li>${esc(p)}<button class="x" data-i="${i}">✕</button></li>`).join('');
+  $('pCount').textContent = S.people.length < 3 ? 'Mínimo 3 participantes.' : S.people.length + ' participantes';
+  const opts = S.people.map(p => `<option>${esc(p)}</option>`).join('');
+  $('exA').innerHTML = opts; $('exB').innerHTML = opts;
+  if (S.people.length > 1) $('exB').selectedIndex = 1;
+  $('exList').innerHTML = S.excl.map((e,i) =>
+    `<li>${esc(e[0])} ↔ ${esc(e[1])}<button class="x" data-e="${i}">✕</button></li>`).join('');
+  $('draw').disabled = S.people.length < 3;
+}
+
+$('pAdd').onclick = () => {
+  const n = $('pName').value.trim();
+  if (!n) return;
+  if (S.people.some(p => p.toLowerCase() === n.toLowerCase())) { $('err').textContent = 'Ese nombre ya está.'; return; }
+  S.people.push(n); $('pName').value = ''; $('err').textContent = ''; $('pName').focus();
+  save(); render();
+};
+$('pName').onkeydown = e => { if (e.key === 'Enter') $('pAdd').click(); };
+$('pList').onclick = e => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  const n = S.people[i];
+  S.people.splice(i,1);
+  S.excl = S.excl.filter(x => x[0] !== n && x[1] !== n);
+  save(); render();
+};
+$('exAdd').onclick = () => {
+  const a = $('exA').value, b = $('exB').value;
+  if (!a || !b || a === b) return;
+  if (S.excl.some(x => (x[0]===a && x[1]===b) || (x[0]===b && x[1]===a))) return;
+  S.excl.push([a,b]); save(); render();
+};
+$('exList').onclick = e => {
+  const i = e.target.dataset.e; if (i === undefined) return;
+  S.excl.splice(i,1); save(); render();
+};
+
+/* ---------- Sorteo ---------- */
+function rnd(n) { return crypto.getRandomValues(new Uint32Array(1))[0] % n; }
+function shuffle(a) { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = rnd(i+1); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function blocked(g, r) { return g === r || S.excl.some(x => (x[0]===g && x[1]===r) || (x[0]===r && x[1]===g)); }
+
+$('draw').onclick = () => {
+  $('err').textContent = '';
+  for (let t = 0; t < 5000; t++) {
+    const r = shuffle(S.people);
+    if (S.people.every((g,i) => !blocked(g, r[i]))) {
+      S.pairs = shuffle(S.people.map((g,i) => [g, r[i]]));
+      S.seen = []; save(); render(); window.scrollTo(0,0); return;
+    }
+  }
+  $('err').textContent = 'No hay sorteo posible con esas exclusiones. Quita alguna.';
+};
+
+/* ---------- Revelar ---------- */
+let cur = null;
+$('names').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cur = S.pairs[b.dataset.i];
+  if (S.seen.includes(cur[0]) && !confirm(cur[0] + ' ya lo ha visto. ¿Volver a mostrarlo?')) return;
+  $('oName').textContent = cur[0];
+  $('step1').classList.remove('hide'); $('step2').classList.add('hide');
+  $('ov').classList.remove('hide');
+};
+$('oCancel').onclick = () => $('ov').classList.add('hide');
+$('oShow').onclick = () => {
+  $('oTo').textContent = cur[1];
+  const info = [];
+  if (S.budget) info.push('Presupuesto: ' + S.budget + ' €');
+  if (S.date) info.push('Entrega: ' + new Date(S.date + 'T00:00').toLocaleDateString('es-ES', {day:'numeric', month:'long'}));
+  $('oInfo').textContent = info.join(' · ');
+  $('step1').classList.add('hide'); $('step2').classList.remove('hide');
+};
+$('oHide').onclick = () => {
+  if (!S.seen.includes(cur[0])) S.seen.push(cur[0]);
+  save(); $('ov').classList.add('hide'); cur = null; render();
+};
+$('reset').onclick = () => {
+  if (!confirm('¿Borrar el sorteo actual y hacer uno nuevo? Los participantes se mantienen.')) return;
+  S.pairs = null; S.seen = []; save(); render();
+};
+
+render();
+</script>
+</body>
+</html>
